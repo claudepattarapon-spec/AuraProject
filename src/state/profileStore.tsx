@@ -12,8 +12,6 @@ import { supabase } from "../lib/supabase";
 import type { AuthProvider } from "../lib/auth";
 
 export type NotificationSettings = {
-  lineEnabled: boolean;
-  lineToken: string;
   notifyAutoOff: boolean;
   notifyNoOccupancy: boolean;
   notifyDaily: boolean;
@@ -32,8 +30,6 @@ const STORAGE_KEY = "aura.profile.v2";
 const LEGACY_STORAGE_KEY = "aura.profile.v1";
 
 const DEFAULT_SETTINGS: NotificationSettings = {
-  lineEnabled: false,
-  lineToken: "",
   notifyAutoOff: true,
   notifyNoOccupancy: true,
   notifyDaily: false,
@@ -45,8 +41,6 @@ function readSettings(value: unknown): NotificationSettings {
       ? (value as Partial<NotificationSettings>)
       : {};
   return {
-    lineEnabled: Boolean(saved.lineEnabled),
-    lineToken: typeof saved.lineToken === "string" ? saved.lineToken : "",
     notifyAutoOff:
       typeof saved.notifyAutoOff === "boolean" ? saved.notifyAutoOff : true,
     notifyNoOccupancy:
