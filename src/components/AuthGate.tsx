@@ -50,6 +50,62 @@ function useIntro(active: boolean) {
   return { phase, heroRef, bigRef, skip };
 }
 
+let enterPlayed = false;
+
+/** หลังล็อคอิน/เปิดแอป: โลโก้ประกอบกลางจอ แล้วบินไปอยู่ที่โลโก้ใน header */
+function EnterIntro() {
+  const [phase, setPhase] = useState<"off" | "assemble" | "fly">(
+    enterPlayed || reduceMotion() ? "off" : "assemble",
+  );
+  const bigRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (phase === "off") return;
+    document.documentElement.classList.add("entering");
+    const t1 = window.setTimeout(() => {
+      const big = bigRef.current;
+      const target = document.querySelector(".app-header .logo-mark");
+      if (big && target) {
+        const a = big.getBoundingClientRect();
+        const b = target.getBoundingClientRect();
+        const sc = b.width / a.width;
+        big.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${
+          b.top + b.height / 2 - (a.top + a.height / 2)
+        }px) scale(${sc})`;
+      }
+      setPhase("fly");
+    }, 2500);
+    const t2 = window.setTimeout(() => {
+      enterPlayed = true;
+      setPhase("off");
+    }, 3500);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (phase === "off") document.documentElement.classList.remove("entering");
+  }, [phase]);
+
+  if (phase === "off") return null;
+  return (
+    <div
+      className={`intro enter-intro enter-intro--${phase}`}
+      aria-hidden="true"
+      onClick={() => {
+        enterPlayed = true;
+        setPhase("off");
+      }}
+    >
+      <div className="intro__logo" ref={bigRef}>
+        <AuraLogo size={Math.min(280, window.innerWidth - 80)} />
+      </div>
+    </div>
+  );
+}
+
 export default function AuthGate({ children }: { children: ReactNode }) {
   const { email, authReady, recovering } = useProfile();
   const showLogin = authReady && (!email || recovering);
@@ -65,7 +121,13 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (email && !recovering) return <>{children}</>;
+  if (email && !recovering)
+    return (
+      <>
+        {children}
+        <EnterIntro />
+      </>
+    );
 
   return (
     <div className={`welcome welcome--${phase}`}>

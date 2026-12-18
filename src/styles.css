@@ -3810,3 +3810,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
   animation: rise .8s var(--ease-out) .25s both, ang 6s linear infinite;
 }
 .welcome:not(.welcome--done) .welcome__sheet { animation: none; opacity: 0; }
+
+/* intro หลังล็อคอิน */
+.enter-intro { z-index: 300; }
+.enter-intro--fly { opacity: 1; background: rgba(18,3,10,0); }
+.enter-intro--fly::before { opacity: 0; animation: none; }
+html.entering .logo-mark { opacity: 0; }
