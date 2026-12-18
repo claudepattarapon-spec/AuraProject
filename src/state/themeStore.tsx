@@ -60,7 +60,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.dataset.themeMode = mode;
     root.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", "#1E5631");
+    if (meta) meta.setAttribute("content", "#C41E32");
   }, [resolved, mode]);
 
   const setMode = useCallback((next: ThemeMode) => {
