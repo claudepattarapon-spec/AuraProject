@@ -111,6 +111,12 @@ export default function ProfilePage() {
             </div>
           </section>
 
+          <a className="made-by" href="#" onClick={(e) => e.preventDefault()} aria-label="Aura by Craftra Studio">
+            <span>Aura by</span>
+            <img src={`${import.meta.env.BASE_URL}craftra-logo.png`} alt="" width={22} height={22} />
+            <strong>Craftra Studio</strong>
+          </a>
+
           <p className="app-footer">
             Aura · เวอร์ชัน {APP_VERSION} · {APP_RELEASE_ROUNDS} รอบการพัฒนา
           </p>
