@@ -237,7 +237,8 @@ export async function startGoogleOAuth(): Promise<void> {
   } catch {
     /* session storage can be unavailable; the hash still returns the login */
   }
-  const redirectTo = window.location.origin;
+  const redirectTo =
+    window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
   const authorizeUrl =
     `${SUPABASE_URL}/auth/v1/authorize?provider=google&flow_type=implicit` +
     `&redirect_to=${encodeURIComponent(redirectTo)}`;

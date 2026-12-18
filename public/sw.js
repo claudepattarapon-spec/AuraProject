@@ -2,17 +2,19 @@
  * Bump CACHE_VERSION whenever the app shell changes so clients receive the
  * new build instead of an old cached index.
  */
-const CACHE_VERSION = "aura-2026-12-18-1";
+const CACHE_VERSION = "aura-2026-12-18-2";
+// ทำงานได้ทั้งที่ราก (/) และใต้โฟลเดอร์ (เช่น /AuraProject/ บน GitHub Pages)
+const BASE = new URL(self.registration.scope).pathname;
 const CACHE_NAME = `aura-static-${CACHE_VERSION}`;
 const SHELL_ASSETS = [
-  "/",
-  "/index.html",
-  "/manifest.json",
-  "/aura-logo.png",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/icon-maskable-512.png",
-  "/icons/apple-touch-icon.png",
+  BASE,
+  BASE + "index.html",
+  BASE + "manifest.json",
+  BASE + "aura-logo.png",
+  BASE + "icons/icon-192.png",
+  BASE + "icons/icon-512.png",
+  BASE + "icons/icon-maskable-512.png",
+  BASE + "icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -28,12 +30,12 @@ self.addEventListener("install", (event) => {
       // Cache the hashed Vite bundles referenced by the current index too,
       // so the app can open offline after the first successful visit.
       try {
-        const response = await fetch("/index.html", { cache: "reload" });
+        const response = await fetch(BASE + "index.html", { cache: "reload" });
         if (response.ok) {
-          await cache.put("/index.html", response.clone());
+          await cache.put(BASE + "index.html", response.clone());
           const html = await response.text();
           const assets = Array.from(
-            html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g),
+            html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g),
             (match) => match[1],
           );
           await Promise.allSettled(
@@ -75,7 +77,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname === "/sw.js") return;
+  if (url.pathname === BASE + "sw.js") return;
 
   // Navigations use the network first so a new publish is picked up online,
   // then fall back to the cached app shell when offline.
@@ -86,13 +88,13 @@ self.addEventListener("fetch", (event) => {
           const response = await fetch(request);
           if (response.ok) {
             const cache = await caches.open(CACHE_NAME);
-            await cache.put("/index.html", response.clone());
+            await cache.put(BASE + "index.html", response.clone());
           }
           return response;
         } catch {
           return (
-            (await caches.match("/index.html")) ||
-            (await caches.match("/")) ||
+            (await caches.match(BASE + "index.html")) ||
+            (await caches.match(BASE)) ||
             new Response("Aura is offline", {
               status: 503,
               headers: { "Content-Type": "text/plain; charset=utf-8" },

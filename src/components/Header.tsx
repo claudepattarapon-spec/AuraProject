@@ -13,7 +13,7 @@ export default function Header({ connected }: { connected?: boolean }) {
 
   return (
     <header className="app-header">
-      <img className="logo" src="/aura-logo.png" alt="โลโก้ Aura" width={56} height={56} />
+      <img className="logo" src={`${import.meta.env.BASE_URL}aura-logo.png`} alt="โลโก้ Aura" width={56} height={56} />
       <span className="brand">
         <span className="wordmark">Aura</span>
         <span className="app-version">v{APP_VERSION}</span>
