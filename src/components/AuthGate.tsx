@@ -85,13 +85,21 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         <span className="welcome__ring welcome__ring--2" />
         <span className="welcome__ring welcome__ring--3" />
         <span className="welcome__grid" />
+        <span className="welcome__aurora welcome__aurora--1" />
+        <span className="welcome__aurora welcome__aurora--2" />
+        <span className="welcome__beam welcome__beam--1" />
+        <span className="welcome__beam welcome__beam--2" />
+        {Array.from({ length: 6 }, (_, i) => (
+          <span key={i} className={`welcome__spark welcome__spark--${i + 1}`} />
+        ))}
+        <span className="welcome__wave" />
         {Array.from({ length: 14 }, (_, i) => (
           <span key={i} className={`welcome__dot welcome__dot--${i + 1}`} />
         ))}
       </div>
 
       <section className="welcome__hero">
-        <span className="welcome__logo" ref={heroRef} style={{ opacity: phase === "done" ? 1 : 0 }}>
+        <span className="welcome__logo welcome__logo--halo" ref={heroRef} style={{ opacity: phase === "done" ? 1 : 0 }}>
           <AuraLogo size={190} still />
         </span>
         <h1 className="welcome__title">

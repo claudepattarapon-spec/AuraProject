@@ -3749,3 +3749,64 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
 .intro::before { transition: opacity .6s ease; }
 .intro--move::before { opacity: 0; animation: none; }
 .intro__logo { filter: none; }
+
+/* ===== v2.3 ตกแต่งเพิ่ม ===== */
+.welcome__aurora { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; }
+.welcome__aurora--1 { width: 340px; height: 340px; left: -90px; top: -60px; background: #ff6a7d; animation: aurora-a 14s ease-in-out infinite alternate; }
+.welcome__aurora--2 { width: 380px; height: 380px; right: -120px; bottom: 10%; background: #5a0612; opacity: .8; animation: aurora-b 17s ease-in-out infinite alternate; }
+@keyframes aurora-a { to { transform: translate(120px, 90px) scale(1.25); } }
+@keyframes aurora-b { to { transform: translate(-100px, -80px) scale(1.2); } }
+
+.welcome__beam { position: absolute; top: -20%; width: 90px; height: 140%; background: linear-gradient(180deg, transparent, rgba(255,255,255,.12), transparent); transform: rotate(24deg); filter: blur(6px); animation: beam 9s ease-in-out infinite; }
+.welcome__beam--1 { left: 18%; }
+.welcome__beam--2 { left: 62%; width: 50px; animation-delay: -4.5s; }
+@keyframes beam { 0%,100% { opacity: 0; transform: translateX(-60px) rotate(24deg);} 50% { opacity: 1; transform: translateX(60px) rotate(24deg);} }
+
+.welcome__spark { position: absolute; width: 14px; height: 14px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: spark 3.6s ease-in-out infinite; opacity: 0; }
+.welcome__spark--1 { left: 14%; top: 16%; }
+.welcome__spark--2 { left: 80%; top: 8%; animation-delay: -1.2s; width: 10px; height: 10px; }
+.welcome__spark--3 { left: 70%; top: 34%; animation-delay: -2.2s; }
+.welcome__spark--4 { left: 8%; top: 40%; animation-delay: -.6s; width: 9px; height: 9px; }
+.welcome__spark--5 { left: 90%; top: 62%; animation-delay: -2.9s; width: 11px; height: 11px; }
+.welcome__spark--6 { left: 40%; top: 4%; animation-delay: -1.8s; width: 8px; height: 8px; }
+@keyframes spark { 0%,100% { opacity: 0; transform: scale(.2) rotate(0);} 50% { opacity: .95; transform: scale(1) rotate(90deg);} }
+
+.welcome__wave { position: absolute; left: -10%; right: -10%; bottom: -40px; height: 220px; background: radial-gradient(60% 100% at 50% 100%, rgba(255,255,255,.1), transparent 70%); border-radius: 50% 50% 0 0; animation: wave 8s ease-in-out infinite alternate; }
+@keyframes wave { to { transform: translateY(-24px) scaleX(1.1); } }
+
+/* โลโก้: วงหมุนรอบ + แสงฮาโล */
+.welcome__logo--halo { position: relative; display: inline-grid; place-items: center; }
+.welcome__logo--halo::before { content: ""; position: absolute; inset: -22px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 55%, rgba(255,255,255,.75) 78%, transparent 80% 100%); -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%, #000 65%, transparent 66%); mask: radial-gradient(circle, transparent 62%, #000 63%, #000 65%, transparent 66%); animation: spin 5s linear infinite; }
+.welcome__logo--halo::after { content: ""; position: absolute; inset: -40px; border-radius: 50%; border: 1px dashed rgba(255,255,255,.35); animation: spin 28s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ชื่อ AURA ไล่แสง */
+.welcome__title span { background: linear-gradient(100deg, #fff 30%, #ffd2d8 45%, #fff 55%, #fff 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: title-in .9s var(--ease-out) .15s both, title-shine 4.5s ease-in-out 1.5s infinite; }
+@keyframes title-shine { 0% { background-position: 120% 0; } 60%,100% { background-position: -80% 0; } }
+
+/* การ์ดล็อคอิน: ขอบไล่สีหมุน + ปุ่มเรืองแสง */
+.welcome__sheet { isolation: isolate; }
+.welcome__sheet::before { display: block !important; content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: 28px; background: conic-gradient(from var(--ang, 0deg), #ff8a99, #fff, #b81428, #ff8a99); animation: ang 6s linear infinite; left: -2px; top: -2px; width: auto; height: auto; transform: none; }
+@property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes ang { to { --ang: 360deg; } }
+.welcome__sheet .btn--primary { animation: btn-glow 2.8s ease-in-out infinite; }
+@keyframes btn-glow { 0%,100% { box-shadow: 0 10px 22px -10px rgba(184,20,40,.6);} 50% { box-shadow: 0 14px 30px -6px rgba(229,56,76,.85);} }
+.auth-head > :first-child { animation: icon-pop .7s var(--ease-spring) .2s both; }
+@keyframes icon-pop { from { transform: scale(0) rotate(-90deg); } to { transform: none; } }
+
+/* ในแอป: เส้นแบ่งลายและมุมตกแต่ง */
+.band::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 90px; background: repeating-linear-gradient(115deg, transparent 0 8px, rgba(214,40,57,.08) 8px 10px); mask-image: linear-gradient(90deg, transparent, #000); -webkit-mask-image: linear-gradient(90deg, transparent, #000); pointer-events: none; }
+.room-card, .status-tile { background-image: linear-gradient(135deg, rgba(214,40,57,.05), transparent 45%); }
+.room-card:hover { box-shadow: 0 18px 36px -18px rgba(184,20,40,.55); }
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome__aurora, .welcome__beam, .welcome__spark, .welcome__wave, .welcome__logo--halo::before, .welcome__logo--halo::after, .welcome__sheet::before, .welcome__sheet .btn--primary { animation: none !important; }
+}
+.welcome__sheet::before { display: none !important; animation: none; }
+.welcome__sheet {
+  border: 2px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box,
+              conic-gradient(from var(--ang, 0deg), #ff8a99, #fff, #b81428, #ff8a99) border-box;
+  animation: rise .8s var(--ease-out) .25s both, ang 6s linear infinite;
+}
+.welcome:not(.welcome--done) .welcome__sheet { animation: none; opacity: 0; }
