@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
 import { PlusIcon } from "./Icons";
+import AuraLogo from "./AuraLogo";
 import { useRoom } from "../state/roomStore";
 import { useConnection } from "../state/connectionStore";
 import { APP_VERSION } from "../lib/version";
@@ -13,7 +14,7 @@ export default function Header({ connected }: { connected?: boolean }) {
 
   return (
     <header className="app-header">
-      <img className="logo" src={`${import.meta.env.BASE_URL}aura-logo.png`} alt="โลโก้ Aura" width={56} height={56} />
+      <AuraLogo size={52} still className="logo-mark" />
       <span className="brand">
         <span className="wordmark">Aura</span>
         <span className="app-version">v{APP_VERSION}</span>
