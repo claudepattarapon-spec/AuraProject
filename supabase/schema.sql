@@ -168,3 +168,36 @@ grant execute on function public.board_update(uuid, text, jsonb) to anon;
 -- drop table if exists public.aura_users;
 -- drop table if exists public.aura_user_rooms;
 -- drop table if exists public.aura_device;
+
+-- ============================================================
+-- เพิ่มเติม v1.9.1: ผูกบอร์ดอัตโนมัติด้วยอีเมลเจ้าของ (ไม่ต้องกรอกรหัสจับคู่)
+-- ============================================================
+alter table public.devices add column if not exists owner_email text;
+
+create or replace function public.claim_my_device()
+returns uuid
+language plpgsql security definer set search_path = public, auth as $$
+declare v uuid; u_email text;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+
+  select id into v from public.devices where owner_id = auth.uid() limit 1;
+  if v is not null then return v; end if;
+
+  -- ต้องเป็นอีเมลที่ยืนยันแล้วเท่านั้น (สมัครอีเมลต้องกดลิงก์ / Google ยืนยันให้แล้ว)
+  select lower(email) into u_email from auth.users
+   where id = auth.uid() and email_confirmed_at is not null;
+  if u_email is null then return null; end if;
+
+  update public.devices
+     set owner_id = auth.uid(), claim_code = null
+   where owner_id is null and lower(owner_email) = u_email
+   returning id into v;
+  return v;  -- null ถ้าไม่มีบอร์ดที่ตั้งอีเมลนี้ไว้
+end $$;
+
+revoke all on function public.claim_my_device() from public, anon;
+grant execute on function public.claim_my_device() to authenticated;
+
+-- ตั้งอีเมลเจ้าของให้บอร์ด (รันเองครั้งเดียว เปลี่ยนเป็นอีเมลของคุณ):
+-- update public.devices set owner_email = 'you@example.com';

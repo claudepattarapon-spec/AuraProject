@@ -76,7 +76,15 @@ export async function fetchDeviceRow(signal?: AbortSignal): Promise<AuraDeviceRo
   if (signal) query = query.abortSignal(signal);
   const { data, error } = await query;
   if (error) throw new Error(`อ่านข้อมูลอุปกรณ์ไม่สำเร็จ (${error.message})`);
-  const row = (data as unknown as AuraDeviceRow[] | null)?.[0];
+  let row = (data as unknown as AuraDeviceRow[] | null)?.[0];
+  if (!row) {
+    // ผูกบอร์ดให้อัตโนมัติถ้าอีเมลที่ล็อคอินตรงกับ owner_email ของบอร์ด
+    const { data: claimed } = await supabase.rpc("claim_my_device");
+    if (claimed) {
+      const retry = await supabase.from("devices").select(DEVICE_COLUMNS).limit(1);
+      row = (retry.data as unknown as AuraDeviceRow[] | null)?.[0];
+    }
+  }
   if (!row) throw new NoDeviceError();
   deviceId = row.id;
   return row;
