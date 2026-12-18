@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import AuthCard from "./AuthCard";
+import AuraLogo from "./AuraLogo";
 import { useProfile } from "../state/profileStore";
 import { APP_VERSION } from "../lib/version";
-
-const base = import.meta.env.BASE_URL;
 
 /** ต้องล็อคอินก่อนเข้าใช้งาน (หรือกำลังตั้งรหัสผ่านใหม่จากลิงก์อีเมล) */
 export default function AuthGate({ children }: { children: ReactNode }) {
@@ -13,7 +12,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return (
       <div className="splash" role="status" aria-label="กำลังโหลด">
         <span className="splash__ring" aria-hidden="true" />
-        <img className="splash__logo" src={`${base}aura-logo.png`} alt="" width={84} height={84} />
+        <AuraLogo size={120} className="aura-logo--loop" />
         <span className="splash__word">AURA</span>
       </div>
     );
@@ -34,9 +33,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       </div>
 
       <section className="welcome__hero">
-        <span className="welcome__badge">
-          <img src={`${base}aura-logo.png`} alt="โลโก้ Aura" width={92} height={92} />
-        </span>
+        <AuraLogo size={190} />
         <h1 className="welcome__title">
           <span>AURA</span>
         </h1>
