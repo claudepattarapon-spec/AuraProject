@@ -3692,3 +3692,21 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
 }
 .welcome, .splash { position: fixed; inset: 0; z-index: 100; overflow-y: auto; min-height: 0; }
 .welcome__badge img { border-radius: 24px; }
+
+/* v2.1.1 — กล่องล็อคอินแบบการ์ดลอยกลางจอ */
+.welcome__hero { padding-bottom: 12px; }
+.welcome__desc { display: none; }
+.welcome__panel { align-items: center; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); flex: 1; }
+.welcome__sheet {
+  flex: none; max-width: 420px; border-radius: 26px; padding: 26px 20px 20px;
+  box-shadow: 0 30px 60px -20px rgba(40,0,8,.6), 0 0 0 1px rgba(255,255,255,.5) inset;
+  animation: rise .8s var(--ease-out) .25s both;
+}
+.welcome__sheet::before { display: none; }
+.welcome__sheet::after { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 4px; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, #e5384c, #9b0f21); }
+@media (min-width: 900px) {
+  .welcome__desc { display: block; }
+  .welcome__panel { background: transparent; }
+  .welcome { background: linear-gradient(120deg, #e5384c 0%, #9b0f21 60%, #6d0816 100%); }
+  .welcome__sheet { max-width: 440px; padding: 30px 26px 22px; border-radius: 26px; }
+}
