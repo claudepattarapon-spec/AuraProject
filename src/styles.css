@@ -3730,3 +3730,22 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
 @keyframes lg-glow  { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
 @keyframes lg-pulse { 0%,100% { opacity: 1; filter: brightness(1); } 50% { opacity: .55; filter: brightness(1.6); } }
 @media (prefers-reduced-motion: reduce) { .aura-logo__l { animation: none !important; opacity: 1 !important; } }
+
+/* ===== Intro เต็มจอ ===== */
+.intro { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #3a0610 0%, #12030a 70%); transition: opacity .9s ease .2s; }
+.intro--move { opacity: 0; }
+.intro__logo { display: grid; place-items: center; transition: transform 1s cubic-bezier(.65,0,.25,1); will-change: transform; }
+.intro::before { content: ""; position: absolute; width: 90vmin; height: 90vmin; border-radius: 50%; background: radial-gradient(circle, rgba(229,56,76,.35), transparent 65%); animation: lg-glow 1.6s ease-out both; }
+.aura-logo--still .aura-logo__l { animation: none !important; }
+.aura-logo--still .aura-logo__l--glow { animation: lg-pulse 2.6s ease-in-out infinite !important; }
+.welcome__logo { display: inline-block; transition: none; }
+.welcome:not(.welcome--done) .welcome__sheet,
+.welcome:not(.welcome--done) .welcome__title span,
+.welcome:not(.welcome--done) .welcome__tag,
+.welcome:not(.welcome--done) .welcome__desc,
+.welcome:not(.welcome--done) .welcome__points li { animation: none; opacity: 0; }
+.intro { transition: background .9s ease; }
+.intro--move { opacity: 1; background: rgba(18,3,10,0); }
+.intro::before { transition: opacity .6s ease; }
+.intro--move::before { opacity: 0; animation: none; }
+.intro__logo { filter: none; }

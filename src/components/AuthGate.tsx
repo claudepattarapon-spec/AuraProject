@@ -1,12 +1,54 @@
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import AuthCard from "./AuthCard";
 import AuraLogo from "./AuraLogo";
 import { useProfile } from "../state/profileStore";
 import { APP_VERSION } from "../lib/version";
 
 /** ต้องล็อคอินก่อนเข้าใช้งาน (หรือกำลังตั้งรหัสผ่านใหม่จากลิงก์อีเมล) */
+let introPlayed = false;
+const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** โลโก้เต็มจอประกอบร่าง แล้วย้ายไปอยู่ตำแหน่งบนหน้าล็อคอิน */
+function useIntro(active: boolean) {
+  const [phase, setPhase] = useState<"assemble" | "move" | "done">(
+    !introPlayed && !reduceMotion() ? "assemble" : "done",
+  );
+  const heroRef = useRef<HTMLSpanElement>(null);
+  const bigRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!active || phase === "done") return;
+    const t1 = window.setTimeout(() => setPhase("move"), 3300);
+    const t2 = window.setTimeout(() => {
+      introPlayed = true;
+      setPhase("done");
+    }, 4400);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [active, phase]);
+
+  useLayoutEffect(() => {
+    if (phase !== "move") return;
+    const big = bigRef.current;
+    const hero = heroRef.current;
+    if (!big || !hero) return;
+    const a = big.getBoundingClientRect();
+    const b = hero.getBoundingClientRect();
+    const s = b.width / a.width;
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    big.style.transform = `translate(${dx}px, ${dy}px) scale(${s})`;
+  }, [phase]);
+
+  return { phase, heroRef, bigRef };
+}
+
 export default function AuthGate({ children }: { children: ReactNode }) {
   const { email, authReady, recovering } = useProfile();
+  const showLogin = authReady && (!email || recovering);
+  const { phase, heroRef, bigRef } = useIntro(showLogin);
 
   if (!authReady) {
     return (
@@ -21,7 +63,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   if (email && !recovering) return <>{children}</>;
 
   return (
-    <div className="welcome">
+    <div className={`welcome welcome--${phase}`}>
+      {phase !== "done" && (
+        <div className={`intro intro--${phase}`} aria-hidden="true">
+          <div className="intro__logo" ref={bigRef}>
+            <AuraLogo size={Math.min(300, window.innerWidth - 80)} />
+          </div>
+        </div>
+      )}
       <div className="welcome__bg" aria-hidden="true">
         <span className="welcome__ring welcome__ring--1" />
         <span className="welcome__ring welcome__ring--2" />
@@ -33,7 +82,9 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       </div>
 
       <section className="welcome__hero">
-        <AuraLogo size={190} />
+        <span className="welcome__logo" ref={heroRef} style={{ opacity: phase === "done" ? 1 : 0 }}>
+          <AuraLogo size={190} still />
+        </span>
         <h1 className="welcome__title">
           <span>AURA</span>
         </h1>
