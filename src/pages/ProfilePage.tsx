@@ -1,6 +1,7 @@
 import Header from "../components/Header";
 import BottomNav from "../components/BottomNav";
 import AuthCard from "../components/AuthCard";
+import AuraLogo from "../components/AuraLogo";
 import {
   GoogleIcon,
   LockIcon,
@@ -112,6 +113,7 @@ export default function ProfilePage() {
           </section>
 
           <a className="made-by" href="#" onClick={(e) => e.preventDefault()} aria-label="Aura by Craftra Studio">
+            <AuraLogo size={24} still />
             <span>Aura by</span>
             <img src={`${import.meta.env.BASE_URL}craftra-logo.png`} alt="" width={22} height={22} />
             <strong>Craftra Studio</strong>
