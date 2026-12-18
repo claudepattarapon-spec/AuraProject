@@ -7,7 +7,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { completeGoogleOAuth, type AuthProvider } from "../lib/auth";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "../lib/supabase";
+import type { AuthProvider } from "../lib/auth";
 
 export type NotificationSettings = {
   lineEnabled: boolean;
@@ -18,9 +20,6 @@ export type NotificationSettings = {
 };
 
 type ProfileState = {
-  email: string | null;
-  provider: AuthProvider | null;
-  signedInAt: number | null;
   settings: NotificationSettings;
 };
 
@@ -59,44 +58,28 @@ function readSettings(value: unknown): NotificationSettings {
 }
 
 function readPersisted(): ProfileState {
-  const fallback: ProfileState = {
-    email: null,
-    provider: null,
-    signedInAt: null,
-    settings: DEFAULT_SETTINGS,
-  };
+  const fallback: ProfileState = { settings: DEFAULT_SETTINGS };
   if (typeof window === "undefined") return fallback;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      // The old profile login was only local. Keep notification preferences,
-      // but never treat that fake login as a real account session.
-      const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-      if (legacy) {
-        const saved = JSON.parse(legacy) as { settings?: unknown };
-        return { ...fallback, settings: readSettings(saved.settings) };
-      }
-      return fallback;
+    if (raw) {
+      const saved = JSON.parse(raw) as { settings?: unknown };
+      return { settings: readSettings(saved.settings) };
     }
-    const saved = JSON.parse(raw) as Partial<ProfileState>;
-    const email =
-      typeof saved.email === "string" && saved.email ? saved.email : null;
-    const provider: AuthProvider | null =
-      email && saved.provider === "google"
-        ? "google"
-        : email
-          ? "email"
-          : null;
-    return {
-      email,
-      provider,
-      signedInAt:
-        typeof saved.signedInAt === "number" ? saved.signedInAt : null,
-      settings: readSettings(saved.settings),
-    };
+    const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy) {
+      const saved = JSON.parse(legacy) as { settings?: unknown };
+      return { settings: readSettings(saved.settings) };
+    }
   } catch {
-    return fallback;
+    /* fall through to defaults */
   }
+  return fallback;
+}
+
+function providerOf(session: Session | null): AuthProvider | null {
+  if (!session) return null;
+  return session.user.app_metadata?.provider === "google" ? "google" : "email";
 }
 
 type ProfileContextValue = {
@@ -105,7 +88,9 @@ type ProfileContextValue = {
   signedInAt: number | null;
   settings: NotificationSettings;
   oauthEvent: OAuthEvent | null;
-  signIn: (email: string, provider?: AuthProvider) => void;
+  /** true หลังเปิดลิงก์รีเซ็ตรหัสผ่านจากอีเมล */
+  recovering: boolean;
+  finishRecovery: () => void;
   signOut: () => void;
   dismissOAuthEvent: () => void;
   updateSettings: (patch: Partial<NotificationSettings>) => void;
@@ -118,6 +103,8 @@ let oauthOutcomeHandled = false;
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ProfileState>(readPersisted);
+  const [session, setSession] = useState<Session | null>(null);
+  const [recovering, setRecovering] = useState(false);
   const [oauthEvent, setOauthEvent] = useState<OAuthEvent | null>(null);
 
   useEffect(() => {
@@ -129,58 +116,40 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [state]);
 
   useEffect(() => {
-    let active = true;
-    completeGoogleOAuth()
-      .then((user) => {
-        if (!active || !user || oauthOutcomeHandled) return;
+    // กลับมาจาก Google: Supabase แลก code เป็น session ให้เอง (PKCE)
+    const params = new URLSearchParams(window.location.search);
+    const returningFromOAuth = params.has("code");
+    const oauthError = params.get("error_description");
+    if (oauthError && !oauthOutcomeHandled) {
+      oauthOutcomeHandled = true;
+      setOauthEvent({ kind: "error", message: oauthError });
+    }
+
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      setSession(next);
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (
+        event === "SIGNED_IN" &&
+        returningFromOAuth &&
+        !oauthOutcomeHandled &&
+        next
+      ) {
         oauthOutcomeHandled = true;
-        setState((current) => ({
-          ...current,
-          email: user.email,
-          provider: "google",
-          signedInAt: Date.now(),
-        }));
         setOauthEvent({
           kind: "success",
-          message: `ล็อคอินด้วย Google สำเร็จ (${user.email})`,
+          message: `ล็อคอินด้วย Google สำเร็จ (${next.user.email ?? ""})`,
         });
-      })
-      .catch((error: unknown) => {
-        if (!active || oauthOutcomeHandled) return;
-        oauthOutcomeHandled = true;
-        setOauthEvent({
-          kind: "error",
-          message:
-            error instanceof Error
-              ? error.message
-              : "ล็อคอินด้วย Google ไม่สำเร็จ",
-        });
-      });
-    return () => {
-      active = false;
-    };
+      }
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
-
-  const signIn = useCallback(
-    (email: string, provider: AuthProvider = "email") => {
-      setState((current) => ({
-        ...current,
-        email: email.trim().toLowerCase(),
-        provider,
-        signedInAt: Date.now(),
-      }));
-    },
-    [],
-  );
 
   const signOut = useCallback(() => {
-    setState((current) => ({
-      ...current,
-      email: null,
-      provider: null,
-      signedInAt: null,
-    }));
+    void supabase.auth.signOut();
   }, []);
+
+  const finishRecovery = useCallback(() => setRecovering(false), []);
 
   const dismissOAuthEvent = useCallback(() => setOauthEvent(null), []);
 
@@ -193,20 +162,25 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ProfileContextValue>(
     () => ({
-      email: state.email,
-      provider: state.provider,
-      signedInAt: state.signedInAt,
+      email: session?.user.email ?? null,
+      provider: providerOf(session),
+      signedInAt: session?.user.last_sign_in_at
+        ? Date.parse(session.user.last_sign_in_at)
+        : null,
       settings: state.settings,
       oauthEvent,
-      signIn,
+      recovering,
+      finishRecovery,
       signOut,
       dismissOAuthEvent,
       updateSettings,
     }),
     [
       state,
+      session,
       oauthEvent,
-      signIn,
+      recovering,
+      finishRecovery,
       signOut,
       dismissOAuthEvent,
       updateSettings,

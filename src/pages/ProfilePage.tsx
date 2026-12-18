@@ -16,13 +16,12 @@ import { APP_RELEASE_ROUNDS, APP_VERSION } from "../lib/version";
 import {
   EMAIL_PATTERN,
   authErrorMessage,
-  isValidPhone,
   loginWithPassword,
   normalizeEmail,
   registerUser,
-  saveNewPassword,
+  requestPasswordReset,
   startGoogleOAuth,
-  verifyPasswordResetIdentity,
+  updatePassword,
 } from "../lib/auth";
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
@@ -46,7 +45,8 @@ export default function ProfilePage() {
     provider,
     signedInAt,
     settings,
-    signIn,
+    recovering,
+    finishRecovery,
     signOut,
     updateSettings,
   } = useProfile();
@@ -62,13 +62,10 @@ export default function ProfilePage() {
   const [loginPassword, setLoginPassword] = useState("");
 
   const [signupEmail, setSignupEmail] = useState("");
-  const [signupPhone, setSignupPhone] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [signupConfirm, setSignupConfirm] = useState("");
 
   const [forgotEmail, setForgotEmail] = useState("");
-  const [forgotPhone, setForgotPhone] = useState("");
-  const [resetUserId, setResetUserId] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
 
   const [tokenInput, setTokenInput] = useState(settings.lineToken);
@@ -80,14 +77,11 @@ export default function ProfilePage() {
     setMode(next);
     setError("");
     setNotice("");
-    if (next !== "forgot") setResetUserId(null);
   };
 
   const openForgot = () => {
     setForgotEmail(loginEmail);
-    setForgotPhone("");
     setNewPassword("");
-    setResetUserId(null);
     setError("");
     setNotice("");
     setMode("forgot");
@@ -109,7 +103,6 @@ export default function ProfilePage() {
     setNotice("");
     try {
       const user = await loginWithPassword(nextEmail, loginPassword);
-      signIn(user.email, user.provider);
       setLoginPassword("");
       showToast(`ล็อคอินสำเร็จ · ${user.email}`);
     } catch (caught) {
@@ -126,12 +119,8 @@ export default function ProfilePage() {
       setError("กรุณากรอกอีเมลให้ถูกต้อง");
       return;
     }
-    if (!isValidPhone(signupPhone)) {
-      setError("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง");
-      return;
-    }
-    if (signupPassword.length < 6) {
-      setError("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+    if (signupPassword.length < 8) {
+      setError("รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร");
       return;
     }
     if (signupPassword !== signupConfirm) {
@@ -144,13 +133,17 @@ export default function ProfilePage() {
     try {
       const user = await registerUser({
         email: nextEmail,
-        phone: signupPhone,
         password: signupPassword,
       });
-      signIn(user.email, "email");
       setSignupPassword("");
       setSignupConfirm("");
-      showToast(`สมัครสมาชิกและล็อคอินสำเร็จ · ${user.email}`);
+      if (user.needsConfirmation) {
+        setLoginEmail(user.email);
+        setMode("login");
+        setNotice("ส่งอีเมลยืนยันแล้ว กรุณาเปิดลิงก์ในอีเมล แล้วกลับมาล็อคอิน");
+      } else {
+        showToast(`สมัครสมาชิกและล็อคอินสำเร็จ · ${user.email}`);
+      }
     } catch (caught) {
       setError(authErrorMessage(caught, "สมัครสมาชิกไม่สำเร็จ"));
     } finally {
@@ -158,27 +151,21 @@ export default function ProfilePage() {
     }
   };
 
-  const handleVerifyReset = async (event: FormEvent) => {
+  const handleSendReset = async (event: FormEvent) => {
     event.preventDefault();
     const nextEmail = normalizeEmail(forgotEmail);
     if (!EMAIL_PATTERN.test(nextEmail)) {
       setError("กรุณากรอกอีเมลให้ถูกต้อง");
       return;
     }
-    if (!isValidPhone(forgotPhone)) {
-      setError("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง");
-      return;
-    }
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const row = await verifyPasswordResetIdentity(nextEmail, forgotPhone);
-      setResetUserId(row.id);
-      setNotice("ยืนยันอีเมลและเบอร์โทรศัพท์ถูกต้องแล้ว");
+      await requestPasswordReset(nextEmail);
+      setNotice("ส่งลิงก์รีเซ็ตรหัสผ่านไปที่อีเมลแล้ว (ถ้าอีเมลนี้มีบัญชี)");
     } catch (caught) {
-      setResetUserId(null);
-      setError(authErrorMessage(caught, "ยืนยันตัวตนไม่สำเร็จ"));
+      setError(authErrorMessage(caught, "ส่งลิงก์รีเซ็ตไม่สำเร็จ"));
     } finally {
       setBusy(false);
     }
@@ -186,21 +173,16 @@ export default function ProfilePage() {
 
   const handleSavePassword = async (event: FormEvent) => {
     event.preventDefault();
-    if (!resetUserId) return;
-    if (newPassword.length < 6) {
-      setError("รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร");
+    if (newPassword.length < 8) {
+      setError("รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร");
       return;
     }
     setBusy(true);
     setError("");
     try {
-      await saveNewPassword(resetUserId, newPassword);
-      setMode("login");
-      setLoginEmail(normalizeEmail(forgotEmail));
-      setLoginPassword("");
-      setResetUserId(null);
+      await updatePassword(newPassword);
       setNewPassword("");
-      setNotice("บันทึกรหัสผ่านใหม่แล้ว กรุณาล็อคอิน");
+      finishRecovery();
       showToast("บันทึกรหัสผ่านใหม่แล้ว");
     } catch (caught) {
       setError(authErrorMessage(caught, "บันทึกรหัสผ่านใหม่ไม่สำเร็จ"));
@@ -258,7 +240,7 @@ export default function ProfilePage() {
       ? "ใช้อีเมลและรหัสผ่าน หรือบัญชี Google"
       : mode === "signup"
         ? "สร้างบัญชีเพื่อปลดล็อคหน้าสถิติ"
-        : "ยืนยันตัวตนด้วยอีเมลและเบอร์โทรศัพท์";
+        : "ส่งลิงก์รีเซ็ตรหัสผ่านไปที่อีเมล";
 
   return (
     <div className="page">
@@ -271,7 +253,46 @@ export default function ProfilePage() {
         </div>
 
         <main className="page__body profile-body">
-          {email ? (
+          {recovering && (
+            <section className="card auth-card" aria-label="ตั้งรหัสผ่านใหม่">
+              <div className="auth-head">
+                <span className="auth-icon" aria-hidden="true">
+                  <LockIcon size={22} />
+                </span>
+                <div>
+                  <h2>ตั้งรหัสผ่านใหม่</h2>
+                  <p className="card__hint">สำหรับ {email}</p>
+                </div>
+              </div>
+              {error && (
+                <p className="field-error auth-alert" role="alert">
+                  {error}
+                </p>
+              )}
+              <form onSubmit={handleSavePassword} noValidate>
+                <label className="field">
+                  <span>รหัสผ่านใหม่</span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    placeholder="อย่างน้อย 8 ตัวอักษร"
+                    autoFocus
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="btn btn--primary btn--block"
+                  disabled={busy}
+                >
+                  {busy ? "กำลังบันทึก..." : "บันทึกรหัสผ่านใหม่"}
+                </button>
+              </form>
+            </section>
+          )}
+
+          {recovering ? null : email ? (
             <section className="card auth-card" aria-label="บัญชีของฉัน">
               <div className="profile-head">
                 <span className="profile-avatar" aria-hidden="true">
@@ -376,7 +397,7 @@ export default function ProfilePage() {
                         autoComplete="current-password"
                         value={loginPassword}
                         onChange={(event) => setLoginPassword(event.target.value)}
-                        placeholder="อย่างน้อย 6 ตัวอักษร"
+                        placeholder="รหัสผ่าน"
                       />
                     </label>
                     <div className="auth-forgot-row">
@@ -429,24 +450,13 @@ export default function ProfilePage() {
                       />
                     </label>
                     <label className="field">
-                      <span>เบอร์โทรศัพท์</span>
-                      <input
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        value={signupPhone}
-                        onChange={(event) => setSignupPhone(event.target.value)}
-                        placeholder="0812345678"
-                      />
-                    </label>
-                    <label className="field">
                       <span>รหัสผ่าน</span>
                       <input
                         type="password"
                         autoComplete="new-password"
                         value={signupPassword}
                         onChange={(event) => setSignupPassword(event.target.value)}
-                        placeholder="อย่างน้อย 6 ตัวอักษร"
+                        placeholder="อย่างน้อย 8 ตัวอักษร"
                       />
                     </label>
                     <label className="field">
@@ -459,10 +469,6 @@ export default function ProfilePage() {
                         placeholder="กรอกรหัสผ่านอีกครั้ง"
                       />
                     </label>
-                    <p className="field-hint">
-                      เบอร์โทรศัพท์ใช้ยืนยันตัวตนตอนลืมรหัสผ่าน
-                    </p>
-
                     <button
                       type="submit"
                       className="btn btn--primary btn--block"
@@ -489,75 +495,33 @@ export default function ProfilePage() {
 
               {mode === "forgot" && (
                 <>
-                  {!resetUserId ? (
-                    <form onSubmit={handleVerifyReset} noValidate>
-                      <p className="auth-copy">
-                        กรอกอีเมลและเบอร์โทรศัพท์ที่ใช้ตอนสมัคร เพื่อยืนยันตัวตน
-                      </p>
-                      <label className="field">
-                        <span>อีเมลเต็มๆ</span>
-                        <input
-                          type="email"
-                          inputMode="email"
-                          autoComplete="email"
-                          autoCapitalize="none"
-                          value={forgotEmail}
-                          onChange={(event) => {
-                            setForgotEmail(event.target.value);
-                            setResetUserId(null);
-                            setNotice("");
-                          }}
-                          placeholder="you@example.com"
-                        />
-                      </label>
-                      <label className="field">
-                        <span>เบอร์โทรศัพท์ที่ใส่ตอนสมัคร</span>
-                        <input
-                          type="tel"
-                          inputMode="tel"
-                          autoComplete="tel"
-                          value={forgotPhone}
-                          onChange={(event) => {
-                            setForgotPhone(event.target.value);
-                            setResetUserId(null);
-                            setNotice("");
-                          }}
-                          placeholder="0812345678"
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        className="btn btn--primary btn--block"
-                        disabled={busy}
-                      >
-                        {busy ? "กำลังตรวจสอบ..." : "ยืนยันอีเมลและเบอร์โทร"}
-                      </button>
-                    </form>
-                  ) : (
-                    <form onSubmit={handleSavePassword} noValidate>
-                      <p className="auth-copy">
-                        ยืนยันตัวตนแล้ว ตั้งรหัสผ่านใหม่สำหรับ {normalizeEmail(forgotEmail)}
-                      </p>
-                      <label className="field">
-                        <span>รหัสผ่านใหม่</span>
-                        <input
-                          type="password"
-                          autoComplete="new-password"
-                          value={newPassword}
-                          onChange={(event) => setNewPassword(event.target.value)}
-                          placeholder="อย่างน้อย 6 ตัวอักษร"
-                          autoFocus
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        className="btn btn--primary btn--block"
-                        disabled={busy}
-                      >
-                        {busy ? "กำลังบันทึก..." : "บันทึกรหัสผ่านใหม่"}
-                      </button>
-                    </form>
-                  )}
+                  <form onSubmit={handleSendReset} noValidate>
+                    <p className="auth-copy">
+                      กรอกอีเมลที่ใช้สมัคร ระบบจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้
+                    </p>
+                    <label className="field">
+                      <span>อีเมล</span>
+                      <input
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        autoCapitalize="none"
+                        value={forgotEmail}
+                        onChange={(event) => {
+                          setForgotEmail(event.target.value);
+                          setNotice("");
+                        }}
+                        placeholder="you@example.com"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="btn btn--primary btn--block"
+                      disabled={busy}
+                    >
+                      {busy ? "กำลังส่ง..." : "ส่งลิงก์รีเซ็ตรหัสผ่าน"}
+                    </button>
+                  </form>
 
                   <button
                     type="button"
@@ -573,7 +537,7 @@ export default function ProfilePage() {
               <p className="field-hint auth-note">
                 <LockIcon size={12} />
                 {mode === "signup"
-                  ? "รหัสผ่านถูกเข้ารหัสก่อนบันทึก และใช้เฉพาะบัญชี Aura"
+                  ? "รหัสผ่านถูกเก็บอย่างปลอดภัยโดย Supabase Auth"
                   : "ข้อมูลบัญชีใช้สำหรับล็อคอินและรับแจ้งเตือนจาก Aura"}
               </p>
             </section>

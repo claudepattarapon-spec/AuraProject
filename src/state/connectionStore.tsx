@@ -7,7 +7,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { fetchDeviceRow, isBoardOnline, updateDeviceRow } from "../lib/supabase";
+import {
+  NoDeviceError,
+  NotSignedInError,
+  fetchDeviceRow,
+  isBoardOnline,
+} from "../lib/supabase";
 import { bleConnect, bleDisconnect, useBle, type BleResult } from "../lib/ble";
 
 const STORAGE_KEY = "aura.connection.v1";
@@ -15,7 +20,9 @@ const STORAGE_KEY = "aura.connection.v1";
 export const OFFLINE_MESSAGE =
   "บอร์ด Aura ยังไม่ออนไลน์ — กรุณาเปิดสวิตช์เครื่องแล้วกดเชื่อมต่ออีกครั้ง";
 
-type ConnectResult = { ok: true } | { ok: false; message: string };
+type ConnectResult =
+  | { ok: true }
+  | { ok: false; message: string; code?: "NO_DEVICE" | "NO_AUTH" };
 
 export type ConnectionMode = "ble" | "cloud" | null;
 
@@ -66,18 +73,17 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     try {
       const row = await fetchDeviceRow();
       if (!isBoardOnline(row)) {
-        if (row.online) {
-          try {
-            await updateDeviceRow({ online: false });
-          } catch {
-            /* the board is already treated as offline in the UI */
-          }
-        }
         return { ok: false, message: OFFLINE_MESSAGE };
       }
       setCloudConnected(true);
       return { ok: true };
     } catch (err) {
+      if (err instanceof NotSignedInError) {
+        return { ok: false, code: "NO_AUTH", message: err.message };
+      }
+      if (err instanceof NoDeviceError) {
+        return { ok: false, code: "NO_DEVICE", message: err.message };
+      }
       return {
         ok: false,
         message:

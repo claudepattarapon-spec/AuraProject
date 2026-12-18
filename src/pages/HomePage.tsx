@@ -17,6 +17,7 @@ import { useToast } from "../components/Toast";
 import { useAuraDevice } from "../hooks/useAuraDevice";
 import { useRoom, type Room } from "../state/roomStore";
 import { OFFLINE_MESSAGE, useConnection } from "../state/connectionStore";
+import { claimDevice } from "../lib/supabase";
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -30,6 +31,9 @@ export default function HomePage() {
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [deletingRoom, setDeletingRoom] = useState<Room | null>(null);
   const [wifiOpen, setWifiOpen] = useState(false);
+  const [needClaim, setNeedClaim] = useState(false);
+  const [claimCode, setClaimCode] = useState("");
+  const [claiming, setClaiming] = useState(false);
 
   const viaBle = mode === "ble";
   const boardOnline = isOnline;
@@ -56,9 +60,28 @@ export default function HomePage() {
       await refresh();
       setJustConnected(false);
       showToast("เชื่อมต่อ Aura สำเร็จแล้ว");
+      setNeedClaim(false);
     } else {
       setJustConnected(false);
+      setNeedClaim(result.code === "NO_DEVICE");
       setError(result.message);
+    }
+  };
+
+  const handleClaim = async () => {
+    const code = claimCode.trim();
+    if (!code || claiming) return;
+    setClaiming(true);
+    setError("");
+    try {
+      await claimDevice(code);
+      setClaimCode("");
+      showToast("ผูกบอร์ดกับบัญชีแล้ว");
+      await handleConnect();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ผูกบอร์ดไม่สำเร็จ");
+    } finally {
+      setClaiming(false);
     }
   };
 
@@ -179,6 +202,29 @@ export default function HomePage() {
                   <p className="connect-fail" role="alert">
                     {error}
                   </p>
+                )}
+                {needClaim && (
+                  <div className="claim-box">
+                    <input
+                      type="text"
+                      value={claimCode}
+                      onChange={(event) => setClaimCode(event.target.value)}
+                      placeholder="รหัสจับคู่บอร์ด"
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      spellCheck={false}
+                      maxLength={24}
+                      aria-label="รหัสจับคู่บอร์ด"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn--primary"
+                      onClick={() => void handleClaim()}
+                      disabled={claiming || !claimCode.trim()}
+                    >
+                      {claiming ? "กำลังผูก..." : "ผูกบอร์ด"}
+                    </button>
+                  </div>
                 )}
                 <button
                   type="button"

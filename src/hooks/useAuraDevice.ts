@@ -9,7 +9,6 @@ import {
 } from "../lib/supabase";
 
 const POLL_MS = 1500;
-let lastOfflineReset = 0;
 
 export type LearnedEvent = {
   kind: "on" | "off";
@@ -26,7 +25,6 @@ export function useAuraDevice() {
   const [syncedAt, setSyncedAt] = useState<number | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const previous = useRef<AuraDeviceRow | null>(null);
-  const resettingOffline = useRef(false);
 
   const applyRow = useCallback((next: AuraDeviceRow) => {
     const prev = previous.current;
@@ -54,24 +52,6 @@ export function useAuraDevice() {
 
   const row = cloudRow;
   const isOnline = isBoardOnline(row, nowTick);
-
-  useEffect(() => {
-    if (bleActive) return;
-    if (!row) return;
-    if (!row.online || isBoardOnline(row, nowTick)) {
-      resettingOffline.current = false;
-      return;
-    }
-    if (resettingOffline.current || Date.now() - lastOfflineReset < 3000) return;
-    resettingOffline.current = true;
-    lastOfflineReset = Date.now();
-    updateDeviceRow({ online: false })
-      .then(applyRow)
-      .catch(() => {
-        resettingOffline.current = false;
-        lastOfflineReset = 0;
-      });
-  }, [bleActive, row, nowTick, applyRow]);
 
   useEffect(() => {
     // ต่อบลูทูธอยู่ → ไม่ต้องโพล Supabase
@@ -179,7 +159,7 @@ export function useAuraDevice() {
     () =>
       bleActive
         ? {
-            id: 1,
+            id: "ble",
             online: true,
             last_command: ble.lastCommand,
             learn_mode: ble.learnMode,

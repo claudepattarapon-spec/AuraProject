@@ -3233,3 +3233,28 @@ button:focus-visible {
   margin: 10px auto 0;
   color: var(--clay);
 }
+
+.claim-box {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 280px;
+  margin-top: 6px;
+}
+
+.claim-box input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.claim-box .btn {
+  flex: none;
+  padding: 0 14px;
+}

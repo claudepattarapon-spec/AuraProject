@@ -13,11 +13,11 @@
 const char* DEFAULT_SSID = "";
 const char* DEFAULT_PASS = "";
 
-// 2. ตั้งค่า Supabase
+// 2. ตั้งค่า Supabase (ระบบใหม่: บอร์ดยืนยันตัวด้วย DEVICE_ID + DEVICE_SECRET ผ่านฟังก์ชัน board_*)
 const String SUPABASE_URL = "https://twzcenaphivnxqxivmvl.supabase.co";
-const String SUPABASE_KEY = "วาง_Anon_หรือ_Publishable_Key_ใหม่ของคุณที่นี่";
-const String SUPABASE_TABLE = "aura_device";
-const String DEVICE_FILTER = "id=eq.1";
+const String SUPABASE_KEY = "วาง_Publishable_Key_ของคุณที่นี่";  // sb_publishable_...
+const String DEVICE_ID = "วาง_DEVICE_ID_ที่ได้จาก_SQL";           // uuid ของแถวใน devices
+const String DEVICE_SECRET = "วาง_DEVICE_SECRET_ที่ได้จาก_SQL";   // ห้ามส่งใน git/แชท
 
 // 3. BLE UUID (Nordic UART style)
 #define SVC_UUID "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
@@ -144,6 +144,23 @@ void saveCode(const char* ns, const IRCode& target) {
   prefs.end();
 }
 
+// ---- เรียกฟังก์ชัน RPC ของ Supabase (board_poll / board_codes / board_update) ----
+String rpcBody(const String& patch = "") {
+  String b = "{\"p_device\":\"" + DEVICE_ID + "\",\"p_secret\":\"" + DEVICE_SECRET + "\"";
+  if (patch.length()) b += ",\"p_patch\":" + patch;
+  b += "}";
+  return b;
+}
+
+bool rpcBegin(HTTPClient& http, WiFiClientSecure& client, const char* fn) {
+  if (!http.begin(client, SUPABASE_URL + "/rest/v1/rpc/" + fn)) return false;
+  http.addHeader("apikey", SUPABASE_KEY);
+  http.addHeader("Authorization", "Bearer " + SUPABASE_KEY);
+  http.addHeader("Content-Type", "application/json");
+  return true;
+}
+
+// ส่งสถานะขึ้น Supabase (board_update) jsonBody คือ JSON ของฟิลด์ที่ต้องการอัปเดต
 void patchSupabase(const String& jsonBody) {
   if (WiFi.status() != WL_CONNECTED) return;
 
@@ -151,13 +168,8 @@ void patchSupabase(const String& jsonBody) {
   client.setInsecure();
   HTTPClient patchHttp;
 
-  String patchUrl = SUPABASE_URL + "/rest/v1/" + SUPABASE_TABLE + "?" + DEVICE_FILTER;
-  if (patchHttp.begin(client, patchUrl)) {
-    patchHttp.addHeader("apikey", SUPABASE_KEY);
-    patchHttp.addHeader("Authorization", "Bearer " + SUPABASE_KEY);
-    patchHttp.addHeader("Content-Type", "application/json");
-    patchHttp.addHeader("Prefer", "return=minimal");
-    patchHttp.PATCH(jsonBody);
+  if (rpcBegin(patchHttp, client, "board_update")) {
+    patchHttp.POST(rpcBody(jsonBody));
     patchHttp.end();
   }
 }
@@ -268,13 +280,9 @@ void restoreIRFromCloud() {
   client.setInsecure();
   HTTPClient http;
 
-  String url = SUPABASE_URL + "/rest/v1/" + SUPABASE_TABLE + "?" + DEVICE_FILTER + "&select=captured_ir_on,captured_ir_off";
-  if (!http.begin(client, url)) return;
+  if (!rpcBegin(http, client, "board_codes")) return;
 
-  http.addHeader("apikey", SUPABASE_KEY);
-  http.addHeader("Authorization", "Bearer " + SUPABASE_KEY);
-
-  if (http.GET() == 200) {
+  if (http.POST(rpcBody()) == 200) {
     String payload = http.getString();
     String onStr = parseJsonString(payload, "captured_ir_on", "");
     String offStr = parseJsonString(payload, "captured_ir_off", "");
@@ -303,16 +311,12 @@ void syncSupabase() {
   client.setInsecure();
   HTTPClient http;
 
-  String url = SUPABASE_URL + "/rest/v1/" + SUPABASE_TABLE + "?" + DEVICE_FILTER + "&select=fan_on,fan_trigger,learn_mode,sync_ir_trigger";
-  if (!http.begin(client, url)) {
+  if (!rpcBegin(http, client, "board_poll")) {
     setSupabaseLed(false);
     return;
   }
 
-  http.addHeader("apikey", SUPABASE_KEY);
-  http.addHeader("Authorization", "Bearer " + SUPABASE_KEY);
-
-  int httpCode = http.GET();
+  int httpCode = http.POST(rpcBody());
   if (httpCode == 200) {
     setSupabaseLed(true);
 

@@ -1,5 +1,14 @@
 # Aura – working notes
 
+## v1.9.0 – Supabase Auth + RLS (2026-12-18) — ใช้ระบบนี้แทนส่วน aura_* ด้านล่าง
+- Schema: `supabase/schema.sql` (tables `devices`, `user_rooms`; RLS; RPC `claim_device`, `board_poll`, `board_codes`, `board_update`).
+- Web: `src/lib/supabase.ts` uses `@supabase/supabase-js` (PKCE session). Login/signup/reset/Google in `src/lib/auth.ts`; `user_rooms` in `src/lib/userRooms.ts`; device row via `devices` (owner-only by RLS).
+- Board: `firmware/src/main.cpp` calls RPC with `DEVICE_ID` + `DEVICE_SECRET` (never commit the real values).
+- Pairing: a signed-in user enters the device `claim_code` on Home → `claim_device`.
+- Bluetooth (Web Bluetooth) works without login/Wi-Fi; Wi-Fi credentials are sent to the board over BLE.
+- Old `aura_*` tables are obsolete: enable RLS on them (or drop) once everyone has moved.
+- Deploy: GitHub Pages via `.github/workflows/deploy.yml` (base `/AuraProject/`). Add the Pages URL to Supabase Auth → URL Configuration.
+
 ## Supabase (correct project)
 - URL: https://twzcenaphivnxqxivmvl.supabase.co
 - Publishable key: sb_publishable_E5Ayu68ulGKy_-slGRIX5w_dGQ280oi
@@ -21,7 +30,7 @@
   - `room_key` is the local room id (`room-1` for the default room, generated ids for added rooms).
   - Select/insert/patch/delete work with the publishable key. DELETE was re-verified on 2026-12-05; if a future RLS policy blocks it, `deleteUserRoom` falls back to a tombstone row (`room_key` starts `deleted:`, `room_name` = `__deleted__`) that the app filters out.
   - `__device__` is a hidden row used only for the board's learned IR codes; it is never rendered as a room card.
-  - Test rows have been cleaned; only the real user's `pattaraponsaras092@gmail.com` / `room-1` row remains.
+  - Test rows have been cleaned.
 
 ## Accounts and stats gate (2026-12-05)
 - `src/lib/auth.ts`: `aura_users` REST service, phone/email normalization, SHA-256 password hashing (`sha256$<hex>`), legacy plain-text comparison, login/register/reset, Google OAuth start and callback.

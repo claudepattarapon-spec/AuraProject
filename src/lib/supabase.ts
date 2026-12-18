@@ -1,12 +1,25 @@
+import { createClient } from "@supabase/supabase-js";
+
 export const SUPABASE_URL = "https://twzcenaphivnxqxivmvl.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_E5Ayu68ulGKy_-slGRIX5w_dGQ280oi";
-const TABLE = "aura_device";
-const ROW_ID = 1;
+
+/**
+ * Supabase client with a real Auth session (PKCE). Every request after login
+ * carries the user's JWT, so Row Level Security decides what each user sees.
+ */
+export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    flowType: "pkce",
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+});
 
 export type LearnMode = "on" | "off" | "none";
 
 export type AuraDeviceRow = {
-  id: number;
+  id: string;
   online: boolean;
   last_command: string | null;
   learn_mode: LearnMode | null;
@@ -31,23 +44,41 @@ export function isBoardOnline(
   return now - updatedAt <= HEARTBEAT_TIMEOUT_MS;
 }
 
-export const supabaseHeaders = {
-  apikey: SUPABASE_KEY,
-  Authorization: `Bearer ${SUPABASE_KEY}`,
-  "Content-Type": "application/json",
-};
+export class NotSignedInError extends Error {
+  constructor() {
+    super("กรุณาล็อคอินก่อนเชื่อมต่อผ่านคลาวด์");
+    this.name = "NotSignedInError";
+  }
+}
+
+export class NoDeviceError extends Error {
+  constructor() {
+    super("ยังไม่ได้ผูกบอร์ดกับบัญชีนี้ — กรอกรหัสจับคู่เพื่อผูกบอร์ด");
+    this.name = "NoDeviceError";
+  }
+}
+
+// Columns the web app may read (secret_hash / claim_code are never exposed).
+const DEVICE_COLUMNS =
+  "id,online,last_command,learn_mode,fan_on,fan_trigger,presence_detected," +
+  "captured_ir_on,captured_ir_off,sync_ir_trigger,updated_at";
+
+let deviceId: string | null = null;
+
+async function requireSession() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new NotSignedInError();
+}
 
 export async function fetchDeviceRow(signal?: AbortSignal): Promise<AuraDeviceRow> {
-  const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/${TABLE}?id=eq.${ROW_ID}&select=*`,
-    { headers: supabaseHeaders, signal },
-  );
-  if (!response.ok) {
-    throw new Error(`อ่านข้อมูลอุปกรณ์ไม่สำเร็จ (${response.status})`);
-  }
-  const rows = (await response.json()) as AuraDeviceRow[];
-  const row = rows[0];
-  if (!row) throw new Error("ไม่พบข้อมูลอุปกรณ์ในระบบ");
+  await requireSession();
+  let query = supabase.from("devices").select(DEVICE_COLUMNS).limit(1);
+  if (signal) query = query.abortSignal(signal);
+  const { data, error } = await query;
+  if (error) throw new Error(`อ่านข้อมูลอุปกรณ์ไม่สำเร็จ (${error.message})`);
+  const row = (data as unknown as AuraDeviceRow[] | null)?.[0];
+  if (!row) throw new NoDeviceError();
+  deviceId = row.id;
   return row;
 }
 
@@ -58,29 +89,31 @@ export async function updateDeviceRow(
       | "learn_mode"
       | "fan_on"
       | "fan_trigger"
-      | "online"
       | "captured_ir_on"
       | "captured_ir_off"
       | "sync_ir_trigger"
     >
   >,
 ): Promise<AuraDeviceRow> {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?id=eq.${ROW_ID}`, {
-    method: "PATCH",
-    headers: { ...supabaseHeaders, Prefer: "return=representation" },
-    body: JSON.stringify(patch),
+  await requireSession();
+  if (!deviceId) await fetchDeviceRow();
+  const { data, error } = await supabase
+    .from("devices")
+    .update(patch)
+    .eq("id", deviceId!)
+    .select(DEVICE_COLUMNS)
+    .single();
+  if (error) throw new Error(`ส่งคำสั่งไม่สำเร็จ (${error.message})`);
+  return data as unknown as AuraDeviceRow;
+}
+
+/** ผูกบอร์ดกับบัญชีที่ล็อคอินอยู่ด้วยรหัสจับคู่ (claim_code) */
+export async function claimDevice(code: string): Promise<string> {
+  await requireSession();
+  const { data, error } = await supabase.rpc("claim_device", {
+    p_code: code.trim().toLowerCase(),
   });
-  if (!response.ok) {
-    let message = `ส่งคำสั่งไม่สำเร็จ (${response.status})`;
-    try {
-      const body = (await response.json()) as { message?: string };
-      if (body?.message) message = body.message;
-    } catch {
-      /* keep the status message */
-    }
-    throw new Error(message);
-  }
-  const rows = (await response.json()) as AuraDeviceRow[];
-  if (!rows[0]) throw new Error("ส่งคำสั่งแล้วแต่ไม่ได้รับข้อมูลกลับมา");
-  return rows[0];
+  if (error) throw new Error("รหัสจับคู่ไม่ถูกต้อง หรือถูกใช้ไปแล้ว");
+  deviceId = String(data);
+  return deviceId;
 }
