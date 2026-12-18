@@ -17,17 +17,17 @@ function useIntro(active: boolean) {
   const bigRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!active || phase === "done") return;
-    const t1 = window.setTimeout(() => setPhase("move"), 3300);
+    if (!active || introPlayed || reduceMotion()) return;
+    const t1 = window.setTimeout(() => setPhase("move"), 2900);
     const t2 = window.setTimeout(() => {
       introPlayed = true;
       setPhase("done");
-    }, 4400);
+    }, 3800);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-  }, [active, phase]);
+  }, [active]);
 
   useLayoutEffect(() => {
     if (phase !== "move") return;
@@ -42,13 +42,18 @@ function useIntro(active: boolean) {
     big.style.transform = `translate(${dx}px, ${dy}px) scale(${s})`;
   }, [phase]);
 
-  return { phase, heroRef, bigRef };
+  const skip = () => {
+    introPlayed = true;
+    setPhase("done");
+  };
+
+  return { phase, heroRef, bigRef, skip };
 }
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const { email, authReady, recovering } = useProfile();
   const showLogin = authReady && (!email || recovering);
-  const { phase, heroRef, bigRef } = useIntro(showLogin);
+  const { phase, heroRef, bigRef, skip } = useIntro(showLogin);
 
   if (!authReady) {
     return (
@@ -65,7 +70,11 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   return (
     <div className={`welcome welcome--${phase}`}>
       {phase !== "done" && (
-        <div className={`intro intro--${phase}`} aria-hidden="true">
+        <div
+          className={`intro intro--${phase}`}
+          aria-hidden="true"
+          onClick={skip}
+        >
           <div className="intro__logo" ref={bigRef}>
             <AuraLogo size={Math.min(300, window.innerWidth - 80)} />
           </div>
