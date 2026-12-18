@@ -2,7 +2,7 @@
   "id": ".",
   "name": "Aura - Smart Control",
   "short_name": "Aura",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Aura — ควบคุมแอร์และไฟ NeoPixel ในห้องของคุณ พร้อมระบบปิดแอร์อัตโนมัติเมื่อไม่มีคน",
   "lang": "th",
   "dir": "ltr",

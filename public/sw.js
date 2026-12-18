@@ -2,7 +2,7 @@
  * Bump CACHE_VERSION whenever the app shell changes so clients receive the
  * new build instead of an old cached index.
  */
-const CACHE_VERSION = "aura-2026-12-18-5";
+const CACHE_VERSION = "aura-2026-12-18-6";
 // ทำงานได้ทั้งที่ราก (/) และใต้โฟลเดอร์ (เช่น /AuraProject/ บน GitHub Pages)
 const BASE = new URL(self.registration.scope).pathname;
 const CACHE_NAME = `aura-static-${CACHE_VERSION}`;

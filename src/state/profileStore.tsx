@@ -88,6 +88,8 @@ type ProfileContextValue = {
   signedInAt: number | null;
   settings: NotificationSettings;
   oauthEvent: OAuthEvent | null;
+  /** อ่านสถานะล็อคอินจากเครื่องเสร็จแล้ว (กันหน้าล็อคอินกะพริบ) */
+  authReady: boolean;
   /** true หลังเปิดลิงก์รีเซ็ตรหัสผ่านจากอีเมล */
   recovering: boolean;
   finishRecovery: () => void;
@@ -105,6 +107,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ProfileState>(readPersisted);
   const [session, setSession] = useState<Session | null>(null);
   const [recovering, setRecovering] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [oauthEvent, setOauthEvent] = useState<OAuthEvent | null>(null);
 
   useEffect(() => {
@@ -125,7 +128,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setOauthEvent({ kind: "error", message: oauthError });
     }
 
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth
+      .getSession()
+      .then(({ data }) => setSession(data.session))
+      .finally(() => setAuthReady(true));
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
       if (event === "PASSWORD_RECOVERY") setRecovering(true);
@@ -169,6 +175,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         : null,
       settings: state.settings,
       oauthEvent,
+      authReady,
       recovering,
       finishRecovery,
       signOut,
@@ -179,6 +186,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       state,
       session,
       oauthEvent,
+      authReady,
       recovering,
       finishRecovery,
       signOut,

@@ -17,6 +17,7 @@ import { ThemeProvider } from "./state/themeStore";
 import { ToastProvider, useToast } from "./components/Toast";
 import RoomSheet from "./components/RoomSheet";
 import UserRoomSync from "./components/UserRoomSync";
+import AuthGate from "./components/AuthGate";
 
 function OAuthGate() {
   const { oauthEvent, dismissOAuthEvent } = useProfile();
@@ -41,6 +42,7 @@ export default function App() {
       <ToastProvider>
         <ConnectionProvider>
           <ProfileProvider>
+            <AuthGate>
             <RoomProvider>
               <OAuthGate />
               <UserRoomSync />
@@ -55,6 +57,7 @@ export default function App() {
               </div>
               <RoomSheet />
             </RoomProvider>
+            </AuthGate>
           </ProfileProvider>
         </ConnectionProvider>
       </ToastProvider>
