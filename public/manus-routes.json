@@ -1,0 +1,9 @@
+{
+  "routes": [
+    { "path": "/", "title": "Aura — Room" },
+    { "path": "/room/:roomId", "title": "Aura — Room Control" },
+    { "path": "/remote", "title": "Aura — IR Remote" },
+    { "path": "/stats", "title": "Aura — Statistics" },
+    { "path": "/profile", "title": "Aura — Profile" }
+  ]
+}
