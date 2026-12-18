@@ -3816,3 +3816,26 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
 .enter-intro--fly { opacity: 1; background: rgba(18,3,10,0); }
 .enter-intro--fly::before { opacity: 0; animation: none; }
 html.entering .logo-mark { opacity: 0; }
+
+/* ===== โลโก้ประกอบร่าง v2 (ภาพยนตร์) ===== */
+.aura-logo { --e: cubic-bezier(.16,1,.3,1); }
+.aura-logo__l--disc  { animation: lg2-disc 1s var(--e) .05s both; }
+.aura-logo__l--ring  { animation: lg2-ring 1.5s var(--e) .25s both; }
+.aura-logo__l--stars { animation: lg2-stars .9s cubic-bezier(.34,1.8,.5,1) 1.05s both; }
+.aura-logo__l--orbit { animation: lg2-orbit 1.1s var(--e) 1.2s both; }
+.aura-logo__l--word  { animation: lg2-word .9s var(--e) 1.55s both; }
+.aura-logo__l--glow  { animation: lg2-glow .9s ease-out 2s both, lg-pulse 2.6s ease-in-out 3s infinite; }
+@keyframes lg2-disc  { from { opacity: 0; transform: scale(.15) rotate(40deg); filter: blur(14px) brightness(2); } 60% { filter: blur(0) brightness(1.4); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lg2-ring  { from { opacity: 0; transform: rotate(-420deg) scale(2.6); filter: blur(18px) brightness(2.2); } 55% { opacity: 1; } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lg2-stars { from { opacity: 0; transform: scale(0) rotate(270deg); filter: brightness(3); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lg2-orbit { from { opacity: 0; transform: rotate(-200deg) scale(1.9); filter: blur(10px) brightness(2); } 40% { opacity: 1; } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lg2-word  { from { opacity: 0; transform: translateY(46px) scale(.55); filter: blur(14px) brightness(2.4); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lg2-glow  { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
+
+/* แฟลชและคลื่นกระแทกตอนล็อกเข้าที่ */
+.aura-logo:not(.aura-logo--still)::before, .aura-logo:not(.aura-logo--still)::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; opacity: 0; }
+.aura-logo:not(.aura-logo--still)::before { inset: -6%; background: radial-gradient(circle, rgba(255,255,255,.95), rgba(255,120,140,.55) 38%, transparent 68%); animation: lg2-flash .9s ease-out 1.95s both; z-index: 7; mix-blend-mode: screen; }
+.aura-logo:not(.aura-logo--still)::after { inset: 0; border: 2px solid rgba(255,170,185,.9); box-shadow: 0 0 22px rgba(255,90,110,.8), inset 0 0 22px rgba(255,90,110,.5); animation: lg2-shock 1.2s cubic-bezier(.2,.7,.2,1) 1.95s both; z-index: 6; }
+@keyframes lg2-flash { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes lg2-shock { 0% { opacity: .95; transform: scale(.9); } 100% { opacity: 0; transform: scale(2.4); } }
+@media (prefers-reduced-motion: reduce) { .aura-logo::before, .aura-logo::after { display: none; } }
