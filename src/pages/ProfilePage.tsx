@@ -44,7 +44,7 @@ export default function ProfilePage() {
 
         <div className="band">
           <span>โปรไฟล์</span>
-          <span className="band__meta">บัญชีและการแจ้งเตือน</span>
+          <span className="band__meta">บัญชีและธีม</span>
         </div>
 
         <main className="page__body profile-body">
